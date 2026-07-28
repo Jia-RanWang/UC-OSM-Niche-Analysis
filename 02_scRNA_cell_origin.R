@@ -81,3 +81,47 @@ p_imm <- DotPlot(imm_sub, features = genes_target, group.by = "Cluster") +
 Figure2 <- p_epi + p_fib + p_imm +
   plot_annotation(title = "Expression of Key Niche Genes in UC Colonic Cell Subsets")
 ggsave("Smillie_UC_DotPlot.png", Figure2, width = 18, height = 7, dpi = 300)
+DefaultAssay(uc_all) <- "RNA"
+# UMAP分群图 + 关键基因FeaturePlot
+p_umap_cluster <- DimPlot(uc_all, label = T, repel = T) +
+  ggtitle("Cell Clusters (UMAP)") +
+  theme(legend.position = "bottom")
+p_feature <- FeaturePlot(
+  uc_all,
+  features = c("SPP1", "OSM", "OSMR", "CD44"),
+  ncol = 2
+)
+Figure2_supplement <- p_umap_cluster + p_feature +
+  plot_annotation(title = "Cell Origin of Key Niche Genes (UMAP)")
+ggsave("Supplement_UMAP_Feature.png", Figure2_supplement, width = 14, height = 10, dpi = 300)
+# 关键基因小提琴图
+target_clus <- c(# 髓系细胞
+"Cycling Monocytes","Inflammatory Monocytes",
+"Macrophages","DC1","DC2",
+  # 成纤维基质细胞 
+"Inflammatory Fibroblasts","Myofibroblasts"
+)
+uc_sub <- subset(uc_all, cells = WhichCells(uc_all, idents = target_clus))
+genes <- c("SPP1", "OSM", "OSMR", "IL1B")
+plot_list <- lapply(genes, function(g) {
+  VlnPlot(
+    uc_sub,
+    features = g,
+pt.size = 0,               
+sort = "feature",
+    split.plot = F
+  ) +
+  geom_jitter(
+    width = 0.3,
+    size = 0.05,
+    alpha = 0.02,
+    show.legend = FALSE
+  ) +
+  NoLegend() +
+  theme(
+    axis.text.x = element_text(size = 7, hjust = 1),
+    plot.title = element_text(size = 12)
+  )
+})
+p_vln <- wrap_plots(plot_list, ncol = 2)
+ggsave("Violin_Filtered.png", p_vln, width = 11, height = 7, dpi = 300)
